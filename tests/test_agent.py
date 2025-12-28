@@ -1,0 +1,421 @@
+"""
+Tests for the Agent base class and agent functionality.
+"""
+
+import pytest
+import random
+from collections import deque
+
+import sys
+import os
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
+
+from microsociety.agents.base import Agent
+from microsociety.constants import (
+    ActionType,
+    AgentRole,
+    ALLIANCE_TRUST_THRESHOLD,
+    INITIAL_ENERGY,
+    INITIAL_RESOURCES,
+    INITIAL_TRUST,
+    MAX_ENERGY,
+    MAX_RESOURCES,
+    MAX_TRUST,
+    MIN_TRUST,
+)
+from microsociety.messages import Message, MessageType
+
+
+class TestAgentCreation:
+    """Tests for agent initialization."""
+
+    def test_agent_creation_with_defaults(self):
+        """Test creating an agent with default values."""
+        agent = Agent(id=1, role=AgentRole.FARMER)
+        
+        assert agent.id == 1
+        assert agent.role == AgentRole.FARMER
+        assert agent.energy == INITIAL_ENERGY
+        assert agent.resources == INITIAL_RESOURCES
+        assert agent.is_alive is True
+        assert len(agent.trust_map) == 0
+        assert len(agent.alliances) == 0
+        assert len(agent.grievances) == 0
+
+    def test_agent_creation_with_custom_values(self):
+        """Test creating an agent with custom values."""
+        agent = Agent(
+            id=5,
+            role=AgentRole.WARRIOR,
+            x=10,
+            y=20,
+            energy=50,
+            resources=75
+        )
+        
+        assert agent.id == 5
+        assert agent.role == AgentRole.WARRIOR
+        assert agent.x == 10
+        assert agent.y == 20
+        assert agent.energy == 50
+        assert agent.resources == 75
+
+    def test_agent_position_property(self):
+        """Test the position property getter and setter."""
+        agent = Agent(id=1, role=AgentRole.TRADER, x=5, y=10)
+        
+        assert agent.position == (5, 10)
+        
+        agent.position = (15, 20)
+        assert agent.x == 15
+        assert agent.y == 20
+
+    def test_agent_symbol(self):
+        """Test getting the ASCII symbol for each role."""
+        farmer = Agent(id=1, role=AgentRole.FARMER)
+        trader = Agent(id=2, role=AgentRole.TRADER)
+        warrior = Agent(id=3, role=AgentRole.WARRIOR)
+        leader = Agent(id=4, role=AgentRole.LEADER)
+        
+        assert farmer.get_symbol() == 'F'
+        assert trader.get_symbol() == 'T'
+        assert warrior.get_symbol() == 'W'
+        assert leader.get_symbol() == 'L'
+
+    def test_dead_agent_symbol(self):
+        """Test that dead agents display X."""
+        agent = Agent(id=1, role=AgentRole.FARMER)
+        agent.is_alive = False
+        
+        assert agent.get_symbol() == 'X'
+
+
+class TestTrustManagement:
+    """Tests for trust system functionality."""
+
+    def test_initial_trust(self):
+        """Test that unknown agents have initial trust."""
+        agent = Agent(id=1, role=AgentRole.TRADER)
+        
+        assert agent.get_trust(999) == INITIAL_TRUST
+
+    def test_modify_trust_positive(self):
+        """Test increasing trust."""
+        agent = Agent(id=1, role=AgentRole.TRADER)
+        
+        new_trust = agent.modify_trust(2, 30.0)
+        
+        assert new_trust == 30.0
+        assert agent.get_trust(2) == 30.0
+
+    def test_modify_trust_negative(self):
+        """Test decreasing trust."""
+        agent = Agent(id=1, role=AgentRole.TRADER)
+        agent.modify_trust(2, 50.0)
+        
+        new_trust = agent.modify_trust(2, -30.0)
+        
+        assert new_trust == 20.0
+
+    def test_trust_capped_at_max(self):
+        """Test that trust is capped at maximum."""
+        agent = Agent(id=1, role=AgentRole.TRADER)
+        
+        new_trust = agent.modify_trust(2, MAX_TRUST + 50)
+        
+        assert new_trust == MAX_TRUST
+
+    def test_trust_capped_at_min(self):
+        """Test that trust is capped at minimum."""
+        agent = Agent(id=1, role=AgentRole.TRADER)
+        
+        new_trust = agent.modify_trust(2, MIN_TRUST - 50)
+        
+        assert new_trust == MIN_TRUST
+
+    def test_trust_decay(self):
+        """Test that trust decays over time."""
+        agent = Agent(id=1, role=AgentRole.TRADER)
+        agent.modify_trust(2, 50.0)
+        agent.modify_trust(3, -50.0)
+        
+        agent.decay_trust()
+        
+        # Positive trust should decrease
+        assert agent.get_trust(2) < 50.0
+        # Negative trust should increase (toward zero)
+        assert agent.get_trust(3) > -50.0
+
+
+class TestGrievanceManagement:
+    """Tests for grievance system functionality."""
+
+    def test_initial_grievance(self):
+        """Test that unknown agents have no grievance."""
+        agent = Agent(id=1, role=AgentRole.WARRIOR)
+        
+        assert agent.get_grievance(999) == 0.0
+
+    def test_add_grievance(self):
+        """Test adding grievance against an agent."""
+        agent = Agent(id=1, role=AgentRole.WARRIOR)
+        
+        new_grievance = agent.add_grievance(2, 30.0)
+        
+        assert new_grievance == 30.0
+        assert agent.get_grievance(2) == 30.0
+
+    def test_grievance_accumulates(self):
+        """Test that grievance accumulates."""
+        agent = Agent(id=1, role=AgentRole.WARRIOR)
+        agent.add_grievance(2, 20.0)
+        agent.add_grievance(2, 15.0)
+        
+        assert agent.get_grievance(2) == 35.0
+
+    def test_grievance_decay(self):
+        """Test that grievances decay over time."""
+        agent = Agent(id=1, role=AgentRole.WARRIOR)
+        agent.add_grievance(2, 50.0)
+        
+        agent.decay_grievances()
+        
+        assert agent.get_grievance(2) < 50.0
+
+    def test_grievance_removed_at_zero(self):
+        """Test that grievances are removed when they reach zero."""
+        agent = Agent(id=1, role=AgentRole.WARRIOR)
+        agent.add_grievance(2, 0.1)
+        
+        # Decay should remove it
+        agent.decay_grievances()
+        
+        assert 2 not in agent.grievances
+
+
+class TestAllianceManagement:
+    """Tests for alliance system functionality."""
+
+    def test_not_initially_allied(self):
+        """Test that agents are not allied by default."""
+        agent = Agent(id=1, role=AgentRole.LEADER)
+        
+        assert not agent.is_allied_with(2)
+
+    def test_cannot_form_alliance_without_trust(self):
+        """Test that alliance formation requires trust threshold."""
+        agent = Agent(id=1, role=AgentRole.LEADER)
+        
+        assert not agent.can_form_alliance(2)
+        assert not agent.form_alliance(2)
+
+    def test_form_alliance_with_trust(self):
+        """Test forming an alliance with sufficient trust."""
+        agent = Agent(id=1, role=AgentRole.LEADER)
+        agent.modify_trust(2, ALLIANCE_TRUST_THRESHOLD + 10)
+        
+        assert agent.can_form_alliance(2)
+        assert agent.form_alliance(2)
+        assert agent.is_allied_with(2)
+
+    def test_dissolve_alliance(self):
+        """Test dissolving an alliance."""
+        agent = Agent(id=1, role=AgentRole.LEADER)
+        agent.modify_trust(2, ALLIANCE_TRUST_THRESHOLD + 10)
+        agent.form_alliance(2)
+        
+        assert agent.dissolve_alliance(2)
+        assert not agent.is_allied_with(2)
+
+    def test_dissolve_nonexistent_alliance(self):
+        """Test dissolving an alliance that doesn't exist."""
+        agent = Agent(id=1, role=AgentRole.LEADER)
+        
+        assert not agent.dissolve_alliance(2)
+
+    def test_check_alliance_status(self):
+        """Test automatic alliance dissolution on low trust."""
+        agent = Agent(id=1, role=AgentRole.LEADER)
+        agent.modify_trust(2, ALLIANCE_TRUST_THRESHOLD + 10)
+        agent.form_alliance(2)
+        
+        # Drop trust below dissolve threshold (20)
+        # Current trust after form_alliance: 60 + 20 = 80
+        # Need to drop below 20, so -70 or more
+        agent.modify_trust(2, -70.0)
+        
+        dissolved = agent.check_alliance_status()
+        
+        assert 2 in dissolved
+        assert not agent.is_allied_with(2)
+
+
+class TestMessageHandling:
+    """Tests for message handling functionality."""
+
+    def test_receive_message(self):
+        """Test receiving a message."""
+        agent = Agent(id=1, role=AgentRole.TRADER)
+        message = Message(
+            sender_id=2,
+            receiver_id=1,
+            message_type=MessageType.TRADE_OFFER,
+            tick=0
+        )
+        
+        assert agent.receive_message(message)
+        assert len(agent.inbox) == 1
+
+    def test_get_unread_messages(self):
+        """Test getting unread messages."""
+        agent = Agent(id=1, role=AgentRole.TRADER)
+        msg1 = Message(sender_id=2, receiver_id=1, 
+                       message_type=MessageType.TRADE_OFFER, tick=0)
+        msg2 = Message(sender_id=3, receiver_id=1,
+                       message_type=MessageType.HELP_REQUEST, tick=0)
+        
+        agent.receive_message(msg1)
+        agent.receive_message(msg2)
+        msg1.mark_read()
+        
+        unread = agent.get_unread_messages()
+        
+        assert len(unread) == 1
+        assert unread[0].sender_id == 3
+
+    def test_clear_read_messages(self):
+        """Test clearing read messages."""
+        agent = Agent(id=1, role=AgentRole.TRADER)
+        msg1 = Message(sender_id=2, receiver_id=1,
+                       message_type=MessageType.TRADE_OFFER, tick=0)
+        msg2 = Message(sender_id=3, receiver_id=1,
+                       message_type=MessageType.HELP_REQUEST, tick=0)
+        
+        agent.receive_message(msg1)
+        agent.receive_message(msg2)
+        msg1.mark_read()
+        
+        removed = agent.clear_read_messages()
+        
+        assert removed == 1
+        assert len(agent.inbox) == 1
+
+
+class TestResourceManagement:
+    """Tests for energy and resource management."""
+
+    def test_spend_energy_success(self):
+        """Test spending energy when available."""
+        agent = Agent(id=1, role=AgentRole.FARMER, energy=50)
+        
+        assert agent.spend_energy(20)
+        assert agent.energy == 30
+
+    def test_spend_energy_insufficient(self):
+        """Test spending energy when insufficient."""
+        agent = Agent(id=1, role=AgentRole.FARMER, energy=10)
+        
+        assert not agent.spend_energy(20)
+        assert agent.energy == 10  # Unchanged
+
+    def test_gain_energy_capped(self):
+        """Test that energy gain is capped at maximum."""
+        agent = Agent(id=1, role=AgentRole.FARMER, energy=MAX_ENERGY - 10)
+        
+        actual = agent.gain_energy(50)
+        
+        assert actual == 10
+        assert agent.energy == MAX_ENERGY
+
+    def test_spend_resources_success(self):
+        """Test spending resources when available."""
+        agent = Agent(id=1, role=AgentRole.FARMER, resources=50)
+        
+        assert agent.spend_resources(20)
+        assert agent.resources == 30
+
+    def test_gain_resources_capped(self):
+        """Test that resource gain is capped at maximum."""
+        agent = Agent(id=1, role=AgentRole.FARMER, resources=MAX_RESOURCES - 10)
+        
+        actual = agent.gain_resources(50)
+        
+        assert actual == 10
+        assert agent.resources == MAX_RESOURCES
+
+    def test_take_damage_survival(self):
+        """Test taking damage and surviving."""
+        agent = Agent(id=1, role=AgentRole.WARRIOR, energy=50)
+        
+        survived = agent.take_damage(20)
+        
+        assert survived is True
+        assert agent.is_alive is True
+        assert agent.energy == 30
+
+    def test_take_damage_death(self):
+        """Test taking lethal damage."""
+        agent = Agent(id=1, role=AgentRole.WARRIOR, energy=10)
+        
+        survived = agent.take_damage(20)
+        
+        assert survived is False
+        assert agent.is_alive is False
+        assert agent.energy == 0
+
+
+class TestActionCosts:
+    """Tests for action cost checking and payment."""
+
+    def test_can_afford_move(self):
+        """Test checking if move is affordable."""
+        agent = Agent(id=1, role=AgentRole.FARMER, energy=10)
+        
+        assert agent.can_afford_action(ActionType.MOVE)
+
+    def test_cannot_afford_attack(self):
+        """Test checking if attack is too expensive."""
+        agent = Agent(id=1, role=AgentRole.FARMER, energy=5)
+        
+        assert not agent.can_afford_action(ActionType.ATTACK)
+
+    def test_pay_action_cost(self):
+        """Test paying for an action."""
+        agent = Agent(id=1, role=AgentRole.FARMER, energy=20)
+        
+        assert agent.pay_action_cost(ActionType.MOVE)
+        assert agent.energy < 20
+
+    def test_farmer_gather_rate(self):
+        """Test that farmers have higher gather rate."""
+        farmer = Agent(id=1, role=AgentRole.FARMER)
+        trader = Agent(id=2, role=AgentRole.TRADER)
+        
+        assert farmer.get_gather_rate() > trader.get_gather_rate()
+
+
+class TestAgentEquality:
+    """Tests for agent equality and hashing."""
+
+    def test_agents_equal_by_id(self):
+        """Test that agents are equal if they have the same ID."""
+        agent1 = Agent(id=1, role=AgentRole.FARMER)
+        agent2 = Agent(id=1, role=AgentRole.WARRIOR)
+        
+        assert agent1 == agent2
+
+    def test_agents_not_equal_different_id(self):
+        """Test that agents with different IDs are not equal."""
+        agent1 = Agent(id=1, role=AgentRole.FARMER)
+        agent2 = Agent(id=2, role=AgentRole.FARMER)
+        
+        assert agent1 != agent2
+
+    def test_agent_hashable(self):
+        """Test that agents can be used in sets."""
+        agent1 = Agent(id=1, role=AgentRole.FARMER)
+        agent2 = Agent(id=2, role=AgentRole.FARMER)
+        
+        agent_set = {agent1, agent2}
+        
+        assert len(agent_set) == 2
