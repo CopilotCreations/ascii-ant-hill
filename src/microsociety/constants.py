@@ -127,7 +127,12 @@ class AgentRole(Enum):
     LEADER = auto()   # Coordinates alliances and groups
 
     def get_symbol(self) -> str:
-        """Return the ASCII symbol representing this role."""
+        """Return the ASCII symbol representing this role.
+
+        Returns:
+            str: A single-character ASCII symbol for the agent role
+                ('F' for Farmer, 'T' for Trader, 'W' for Warrior, 'L' for Leader).
+        """
         symbols = {
             AgentRole.FARMER: 'F',
             AgentRole.TRADER: 'T',

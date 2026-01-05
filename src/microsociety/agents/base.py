@@ -86,21 +86,37 @@ class Agent:
     _rng: random.Random = field(default_factory=random.Random, repr=False)
 
     def set_rng(self, rng: random.Random) -> None:
-        """Set the random number generator for deterministic behavior."""
+        """Set the random number generator for deterministic behavior.
+
+        Args:
+            rng: The random number generator instance to use.
+        """
         self._rng = rng
 
     @property
     def position(self) -> tuple[int, int]:
-        """Return the agent's current position as a tuple."""
+        """Return the agent's current position as a tuple.
+
+        Returns:
+            A tuple of (x, y) coordinates.
+        """
         return (self.x, self.y)
 
     @position.setter
     def position(self, pos: tuple[int, int]) -> None:
-        """Set the agent's position from a tuple."""
+        """Set the agent's position from a tuple.
+
+        Args:
+            pos: A tuple of (x, y) coordinates.
+        """
         self.x, self.y = pos
 
     def get_symbol(self) -> str:
-        """Return the ASCII symbol representing this agent."""
+        """Return the ASCII symbol representing this agent.
+
+        Returns:
+            'X' if dead, otherwise the role-specific symbol.
+        """
         if not self.is_alive:
             return 'X'
         return self.role.get_symbol()
@@ -138,7 +154,11 @@ class Agent:
         return new_trust
 
     def decay_trust(self) -> None:
-        """Apply trust decay to all known agents."""
+        """Apply trust decay to all known agents.
+
+        Trust scores gradually move toward zero over time. Positive trust
+        decreases and negative trust increases by TRUST_DECAY_RATE.
+        """
         for agent_id in list(self.trust_map.keys()):
             if self.trust_map[agent_id] > 0:
                 self.trust_map[agent_id] = max(
@@ -154,7 +174,14 @@ class Agent:
     # =========================================================================
 
     def get_grievance(self, agent_id: int) -> float:
-        """Get the grievance score against another agent."""
+        """Get the grievance score against another agent.
+
+        Args:
+            agent_id: The ID of the agent to check grievance for.
+
+        Returns:
+            The grievance score, or 0.0 if none exists.
+        """
         return self.grievances.get(agent_id, 0.0)
 
     def add_grievance(self, agent_id: int, amount: float) -> float:
@@ -174,7 +201,11 @@ class Agent:
         return new_grievance
 
     def decay_grievances(self) -> None:
-        """Apply grievance decay to all held grievances."""
+        """Apply grievance decay to all held grievances.
+
+        Grievances decrease by GRIEVANCE_DECAY_RATE each tick. Grievances
+        that reach zero are removed entirely.
+        """
         for agent_id in list(self.grievances.keys()):
             self.grievances[agent_id] = max(
                 0, self.grievances[agent_id] - GRIEVANCE_DECAY_RATE
@@ -187,11 +218,25 @@ class Agent:
     # =========================================================================
 
     def is_allied_with(self, agent_id: int) -> bool:
-        """Check if this agent is allied with another."""
+        """Check if this agent is allied with another.
+
+        Args:
+            agent_id: The ID of the agent to check alliance with.
+
+        Returns:
+            True if allied, False otherwise.
+        """
         return agent_id in self.alliances
 
     def can_form_alliance(self, agent_id: int) -> bool:
-        """Check if trust is high enough to form an alliance."""
+        """Check if trust is high enough to form an alliance.
+
+        Args:
+            agent_id: The ID of the agent to potentially ally with.
+
+        Returns:
+            True if trust meets ALLIANCE_TRUST_THRESHOLD, False otherwise.
+        """
         return self.get_trust(agent_id) >= ALLIANCE_TRUST_THRESHOLD
 
     def form_alliance(self, agent_id: int) -> bool:
@@ -259,7 +304,11 @@ class Agent:
         return False
 
     def get_unread_messages(self) -> list[Message]:
-        """Get all unread messages from the inbox."""
+        """Get all unread messages from the inbox.
+
+        Returns:
+            List of messages that have not been marked as read.
+        """
         return [msg for msg in self.inbox if not msg.read]
 
     def clear_read_messages(self) -> int:
@@ -360,7 +409,14 @@ class Agent:
     # =========================================================================
 
     def can_afford_action(self, action: ActionType) -> bool:
-        """Check if the agent has enough energy for an action."""
+        """Check if the agent has enough energy for an action.
+
+        Args:
+            action: The action type to check affordability for.
+
+        Returns:
+            True if the agent has sufficient energy, False otherwise.
+        """
         costs = {
             ActionType.MOVE: ENERGY_COST_MOVE,
             ActionType.COMMUNICATE: ENERGY_COST_COMMUNICATE,
@@ -372,7 +428,14 @@ class Agent:
         return self.energy >= costs.get(action, 0)
 
     def pay_action_cost(self, action: ActionType) -> bool:
-        """Pay the energy cost for an action."""
+        """Pay the energy cost for an action.
+
+        Args:
+            action: The action type to pay for.
+
+        Returns:
+            True if payment succeeded, False if insufficient energy.
+        """
         costs = {
             ActionType.MOVE: ENERGY_COST_MOVE,
             ActionType.COMMUNICATE: ENERGY_COST_COMMUNICATE,
@@ -384,7 +447,11 @@ class Agent:
         return self.spend_energy(costs.get(action, 0))
 
     def get_gather_rate(self) -> int:
-        """Get the resource gathering rate based on role."""
+        """Get the resource gathering rate based on role.
+
+        Returns:
+            GATHER_RATE_FARMER for farmers, GATHER_RATE_DEFAULT for others.
+        """
         if self.role == AgentRole.FARMER:
             return GATHER_RATE_FARMER
         return GATHER_RATE_DEFAULT
@@ -417,10 +484,16 @@ class Agent:
         return trust_changes
 
     def _process_message(self, message: Message, world: World) -> float:
-        """
-        Process a single message and return trust change.
-        
+        """Process a single message and return trust change.
+
         Override this in subclasses for role-specific behavior.
+
+        Args:
+            message: The message to process.
+            world: The simulation world for context.
+
+        Returns:
+            The trust change resulting from processing this message.
         """
         from ..constants import MessageType
         
@@ -502,7 +575,14 @@ class Agent:
         return (ActionType.DO_NOTHING, None)
 
     def _get_nearby_enemies(self, world: World) -> list[Agent]:
-        """Find agents within 1 cell that we have grievances against."""
+        """Find agents within 1 cell that we have grievances against.
+
+        Args:
+            world: The simulation world to search in.
+
+        Returns:
+            List of nearby agents with positive grievance scores.
+        """
         enemies = []
         for dx in range(-1, 2):
             for dy in range(-1, 2):
@@ -517,7 +597,14 @@ class Agent:
         return enemies
 
     def _choose_move_direction(self, world: World) -> Optional[tuple[int, int]]:
-        """Choose a direction to move based on current state."""
+        """Choose a direction to move based on current state.
+
+        Args:
+            world: The simulation world for checking valid positions.
+
+        Returns:
+            A tuple (dx, dy) direction, or None if no valid moves.
+        """
         from ..constants import DIRECTIONS
         
         valid_directions = []
@@ -542,11 +629,22 @@ class Agent:
         self.clear_read_messages()
 
     def __hash__(self) -> int:
-        """Make agents hashable by their ID."""
+        """Make agents hashable by their ID.
+
+        Returns:
+            Hash of the agent's ID.
+        """
         return hash(self.id)
 
     def __eq__(self, other: object) -> bool:
-        """Two agents are equal if they have the same ID."""
+        """Two agents are equal if they have the same ID.
+
+        Args:
+            other: The object to compare with.
+
+        Returns:
+            True if other is an Agent with the same ID, False otherwise.
+        """
         if isinstance(other, Agent):
             return self.id == other.id
         return False

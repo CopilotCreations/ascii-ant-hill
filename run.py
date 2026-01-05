@@ -32,7 +32,12 @@ from microsociety.constants import (
 
 
 def parse_arguments() -> argparse.Namespace:
-    """Parse command line arguments."""
+    """Parse command line arguments.
+
+    Returns:
+        argparse.Namespace: Parsed command line arguments containing width,
+            height, agents, seed, ticks, delay, no_interactive, and quiet.
+    """
     parser = argparse.ArgumentParser(
         description="MicroSociety - Multi-Agent Society Simulation",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -103,7 +108,15 @@ Examples:
 
 
 def validate_arguments(args: argparse.Namespace) -> bool:
-    """Validate command line arguments."""
+    """Validate command line arguments.
+
+    Args:
+        args: Parsed command line arguments to validate.
+
+    Returns:
+        bool: True if all arguments are valid, False otherwise.
+            Prints error messages to stderr for invalid arguments.
+    """
     errors = []
     
     if args.width < 5 or args.width > 100:
@@ -134,7 +147,11 @@ def validate_arguments(args: argparse.Namespace) -> bool:
 
 
 def print_banner() -> None:
-    """Print the startup banner."""
+    """Print the startup banner.
+
+    Displays an ASCII art banner with the MicroSociety title
+    and tagline to the console.
+    """
     banner = """
 ╔═══════════════════════════════════════════════════════════════════╗
 ║                                                                   ║
@@ -160,7 +177,12 @@ def print_banner() -> None:
 
 
 def run_interactive(simulation: Simulation) -> None:
-    """Run the simulation in interactive mode."""
+    """Run the simulation in interactive mode.
+
+    Args:
+        simulation: The initialized simulation instance to run.
+            Displays real-time updates to the console.
+    """
     print("\nStarting simulation...")
     print("Press Ctrl+C to stop\n")
     
@@ -168,7 +190,14 @@ def run_interactive(simulation: Simulation) -> None:
 
 
 def run_headless(simulation: Simulation, ticks: int, quiet: bool) -> None:
-    """Run the simulation in headless mode."""
+    """Run the simulation in headless mode.
+
+    Args:
+        simulation: The initialized simulation instance to run.
+        ticks: Number of ticks to run the simulation.
+        quiet: If True, suppress all output. If False, print
+            progress and summary at completion.
+    """
     if not quiet:
         print(f"Running headless simulation for {ticks} ticks...")
     
@@ -185,7 +214,14 @@ def run_headless(simulation: Simulation, ticks: int, quiet: bool) -> None:
 
 
 def main() -> int:
-    """Main entry point."""
+    """Main entry point.
+
+    Parses arguments, validates configuration, initializes the simulation,
+    and runs it in either interactive or headless mode.
+
+    Returns:
+        int: Exit code. 0 for success, 1 for validation errors.
+    """
     args = parse_arguments()
     
     if not validate_arguments(args):

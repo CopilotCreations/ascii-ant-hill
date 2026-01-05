@@ -142,7 +142,14 @@ class EventLogger:
         role: str,
         position: tuple[int, int]
     ) -> None:
-        """Log an agent spawn event."""
+        """Log an agent spawn event.
+
+        Args:
+            tick: The simulation tick when the agent spawned.
+            agent_id: The unique identifier of the spawned agent.
+            role: The role assigned to the agent (e.g., 'worker', 'soldier').
+            position: The (x, y) coordinates where the agent spawned.
+        """
         self.log(SimulationEvent(
             event_type=EventType.AGENT_SPAWN,
             tick=tick,
@@ -157,7 +164,13 @@ class EventLogger:
         agent_id: int,
         cause: str
     ) -> None:
-        """Log an agent death event."""
+        """Log an agent death event.
+
+        Args:
+            tick: The simulation tick when the agent died.
+            agent_id: The unique identifier of the deceased agent.
+            cause: The cause of death (e.g., 'starvation', 'combat').
+        """
         self.log(SimulationEvent(
             event_type=EventType.AGENT_DEATH,
             tick=tick,
@@ -173,7 +186,14 @@ class EventLogger:
         from_pos: tuple[int, int],
         to_pos: tuple[int, int]
     ) -> None:
-        """Log an agent movement event."""
+        """Log an agent movement event.
+
+        Args:
+            tick: The simulation tick when the movement occurred.
+            agent_id: The unique identifier of the moving agent.
+            from_pos: The (x, y) coordinates the agent moved from.
+            to_pos: The (x, y) coordinates the agent moved to.
+        """
         self.log(SimulationEvent(
             event_type=EventType.AGENT_MOVE,
             tick=tick,
@@ -188,7 +208,13 @@ class EventLogger:
         agent_id: int,
         amount: int
     ) -> None:
-        """Log a resource gathering event."""
+        """Log a resource gathering event.
+
+        Args:
+            tick: The simulation tick when the gathering occurred.
+            agent_id: The unique identifier of the gathering agent.
+            amount: The quantity of resources gathered.
+        """
         self.log(SimulationEvent(
             event_type=EventType.AGENT_GATHER,
             tick=tick,
@@ -203,7 +229,13 @@ class EventLogger:
         attacker_id: int,
         defender_id: int
     ) -> None:
-        """Log an attack initiation event."""
+        """Log an attack initiation event.
+
+        Args:
+            tick: The simulation tick when the attack occurred.
+            attacker_id: The unique identifier of the attacking agent.
+            defender_id: The unique identifier of the defending agent.
+        """
         self.log(SimulationEvent(
             event_type=EventType.AGENT_ATTACK,
             tick=tick,
@@ -220,7 +252,15 @@ class EventLogger:
         outcome: str,
         damage: dict[str, int]
     ) -> None:
-        """Log a combat result event."""
+        """Log a combat result event.
+
+        Args:
+            tick: The simulation tick when the combat resolved.
+            attacker_id: The unique identifier of the attacking agent.
+            defender_id: The unique identifier of the defending agent.
+            outcome: The result of the combat (e.g., 'attacker_wins').
+            damage: A dictionary mapping agent roles to damage dealt.
+        """
         self.log(SimulationEvent(
             event_type=EventType.COMBAT_RESULT,
             tick=tick,
@@ -237,7 +277,14 @@ class EventLogger:
         receiver_id: int,
         message_type: str
     ) -> None:
-        """Log a message sent event."""
+        """Log a message sent event.
+
+        Args:
+            tick: The simulation tick when the message was sent.
+            sender_id: The unique identifier of the sending agent.
+            receiver_id: The unique identifier of the receiving agent.
+            message_type: The type of message sent (e.g., 'greeting', 'threat').
+        """
         self.log(SimulationEvent(
             event_type=EventType.MESSAGE_SENT,
             tick=tick,
@@ -254,7 +301,14 @@ class EventLogger:
         agent2_id: int,
         alliance_name: str
     ) -> None:
-        """Log an alliance formation event."""
+        """Log an alliance formation event.
+
+        Args:
+            tick: The simulation tick when the alliance was formed.
+            agent1_id: The unique identifier of the first allied agent.
+            agent2_id: The unique identifier of the second allied agent.
+            alliance_name: The name of the newly formed alliance.
+        """
         self.log(SimulationEvent(
             event_type=EventType.ALLIANCE_FORMED,
             tick=tick,
@@ -272,7 +326,14 @@ class EventLogger:
         agent2_id: int,
         reason: str
     ) -> None:
-        """Log an alliance dissolution event."""
+        """Log an alliance dissolution event.
+
+        Args:
+            tick: The simulation tick when the alliance was dissolved.
+            agent1_id: The unique identifier of the first agent.
+            agent2_id: The unique identifier of the second agent.
+            reason: The reason for the alliance dissolution.
+        """
         self.log(SimulationEvent(
             event_type=EventType.ALLIANCE_DISSOLVED,
             tick=tick,
@@ -289,7 +350,13 @@ class EventLogger:
         agent_id: int,
         damage: int
     ) -> None:
-        """Log a starvation damage event."""
+        """Log a starvation damage event.
+
+        Args:
+            tick: The simulation tick when the starvation occurred.
+            agent_id: The unique identifier of the starving agent.
+            damage: The amount of damage taken from starvation.
+        """
         self.log(SimulationEvent(
             event_type=EventType.STARVATION,
             tick=tick,
@@ -299,30 +366,63 @@ class EventLogger:
         ))
 
     def get_recent_events(self) -> list[SimulationEvent]:
-        """Get the most recent events for display."""
+        """Get the most recent events for display.
+
+        Returns:
+            A list of the most recent simulation events, limited by max_recent.
+        """
         return list(self._recent)
 
     def get_history(self) -> list[SimulationEvent]:
-        """Get the full event history."""
+        """Get the full event history.
+
+        Returns:
+            A list of all logged simulation events, limited by max_history.
+        """
         return list(self._history)
 
     def get_events_for_tick(self, tick: int) -> list[SimulationEvent]:
-        """Get all events for a specific tick."""
+        """Get all events for a specific tick.
+
+        Args:
+            tick: The simulation tick to filter events by.
+
+        Returns:
+            A list of all events that occurred during the specified tick.
+        """
         return [e for e in self._history if e.tick == tick]
 
     def get_events_by_type(self, event_type: EventType) -> list[SimulationEvent]:
-        """Get all events of a specific type."""
+        """Get all events of a specific type.
+
+        Args:
+            event_type: The type of events to filter by.
+
+        Returns:
+            A list of all events matching the specified type.
+        """
         return [e for e in self._history if e.event_type == event_type]
 
     def get_events_for_agent(self, agent_id: int) -> list[SimulationEvent]:
-        """Get all events involving a specific agent."""
+        """Get all events involving a specific agent.
+
+        Args:
+            agent_id: The unique identifier of the agent to filter by.
+
+        Returns:
+            A list of all events where the agent is either the primary
+            or target agent.
+        """
         return [
             e for e in self._history
             if e.agent_id == agent_id or e.target_id == agent_id
         ]
 
     def clear(self) -> None:
-        """Clear all logged events."""
+        """Clear all logged events.
+
+        Removes all events from history, recent events, and current tick events.
+        """
         self._history.clear()
         self._recent.clear()
         self._tick_events.clear()

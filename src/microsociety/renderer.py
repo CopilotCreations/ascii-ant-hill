@@ -98,7 +98,16 @@ class ASCIIRenderer:
         paused: bool,
         speed: float
     ) -> str:
-        """Render the header line with simulation status."""
+        """Render the header line with simulation status.
+
+        Args:
+            tick: Current simulation tick number.
+            paused: Whether the simulation is currently paused.
+            speed: Current simulation speed multiplier.
+
+        Returns:
+            A formatted header string with title, tick, status, and speed.
+        """
         status = "PAUSED" if paused else "RUNNING"
         return (
             f"╔══ MicroSociety Simulation ══╗  "
@@ -106,7 +115,11 @@ class ASCIIRenderer:
         )
 
     def _render_grid(self) -> list[str]:
-        """Render the world grid with borders."""
+        """Render the world grid with borders.
+
+        Returns:
+            A list of strings representing each row of the grid including borders.
+        """
         lines = []
         
         # Top border
@@ -128,7 +141,12 @@ class ASCIIRenderer:
         return lines
 
     def _render_statistics(self) -> list[str]:
-        """Render simulation statistics."""
+        """Render simulation statistics.
+
+        Returns:
+            A list of strings containing population, alliance, energy,
+            resource, and role distribution statistics.
+        """
         living = self._world.get_living_agents()
         dead = self._world.get_dead_agents()
         alliances = self._world.count_alliances()
@@ -160,7 +178,12 @@ class ASCIIRenderer:
         return lines
 
     def _render_events(self) -> list[str]:
-        """Render recent events."""
+        """Render recent events.
+
+        Returns:
+            A list of strings containing recent simulation events,
+            excluding tick start/end events for cleaner display.
+        """
         lines = ["─── Recent Events ───"]
         
         events = self._event_logger.get_recent_events()
@@ -185,21 +208,32 @@ class ASCIIRenderer:
         return lines
 
     def _render_legend(self) -> list[str]:
-        """Render the symbol legend."""
+        """Render the symbol legend.
+
+        Returns:
+            A list of strings explaining the meaning of each agent symbol.
+        """
         return [
             "─── Legend ───",
             "F=Farmer  T=Trader  W=Warrior  L=Leader  X=Dead  .=Empty"
         ]
 
     def _render_controls(self) -> list[str]:
-        """Render the controls reminder."""
+        """Render the controls reminder.
+
+        Returns:
+            A list of strings showing available keyboard controls.
+        """
         return [
             "─── Controls ───",
             "SPACE=Pause/Resume  N=Next Tick  +/-=Speed  Q=Quit"
         ]
 
     def clear_screen(self) -> None:
-        """Clear the console screen."""
+        """Clear the console screen.
+
+        Uses platform-specific commands (cls on Windows, clear on Unix).
+        """
         if sys.platform == "win32":
             os.system("cls")
         else:

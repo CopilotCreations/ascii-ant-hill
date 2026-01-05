@@ -90,7 +90,18 @@ class FarmerBehavior:
 
     @staticmethod
     def _find_threat(agent: Agent, world: World) -> Optional[Agent]:
-        """Find a nearby threatening agent (warrior with grievance)."""
+        """Find a nearby threatening agent (warrior with grievance).
+
+        Scans a 5x5 area around the agent looking for warriors with high
+        grievances or agents that have previously attacked this farmer.
+
+        Args:
+            agent: The farmer agent checking for threats.
+            world: The simulation world for context.
+
+        Returns:
+            The threatening agent if found, None otherwise.
+        """
         for dx in range(-2, 3):
             for dy in range(-2, 3):
                 if dx == 0 and dy == 0:
@@ -114,7 +125,21 @@ class FarmerBehavior:
         threat: Agent,
         world: World
     ) -> Optional[tuple[int, int]]:
-        """Calculate direction to flee from a threat."""
+        """Calculate direction to flee from a threat.
+
+        Attempts to find a valid direction away from the threatening agent.
+        First tries the direct opposite direction, then tries other directions
+        that lead away from the threat.
+
+        Args:
+            agent: The farmer agent fleeing.
+            threat: The threatening agent to flee from.
+            world: The simulation world for boundary and collision checks.
+
+        Returns:
+            A tuple (dx, dy) representing the flee direction, or None if
+            no valid flee direction is available.
+        """
         from ..constants import DIRECTIONS
         
         # Direction away from threat
@@ -144,7 +169,19 @@ class FarmerBehavior:
 
     @staticmethod
     def _find_trade_partner(agent: Agent, world: World) -> Optional[Agent]:
-        """Find a nearby agent suitable for trading."""
+        """Find a nearby agent suitable for trading.
+
+        Searches a 7x7 area around the agent for potential trade partners.
+        Prefers agents with higher trust scores, but will consider any agent
+        with trust above -20.
+
+        Args:
+            agent: The farmer agent looking for trade partners.
+            world: The simulation world for context.
+
+        Returns:
+            The best trade partner found, or None if no suitable partner exists.
+        """
         best_partner = None
         best_trust = -100.0
         
@@ -169,7 +206,20 @@ class FarmerBehavior:
         agent: Agent,
         world: World
     ) -> Optional[tuple[int, int]]:
-        """Choose a safe direction to move, avoiding threats."""
+        """Choose a safe direction to move, avoiding threats.
+
+        Evaluates all possible movement directions and filters out those
+        that would move toward threatening warriors. Falls back to any
+        valid direction if no safe directions are available.
+
+        Args:
+            agent: The farmer agent choosing a direction.
+            world: The simulation world for boundary and collision checks.
+
+        Returns:
+            A tuple (dx, dy) representing the chosen direction, or None if
+            no valid direction is available.
+        """
         from ..constants import DIRECTIONS
         
         valid_directions = []

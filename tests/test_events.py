@@ -20,7 +20,11 @@ class TestSimulationEvent:
     """Tests for SimulationEvent dataclass."""
 
     def test_event_creation(self):
-        """Test creating a simulation event."""
+        """Test creating a simulation event.
+
+        Verifies that a SimulationEvent can be created with required fields
+        and that all properties are correctly set.
+        """
         event = SimulationEvent(
             event_type=EventType.AGENT_SPAWN,
             tick=5,
@@ -34,7 +38,11 @@ class TestSimulationEvent:
         assert "spawned" in event.description
 
     def test_event_with_target(self):
-        """Test creating an event with a target agent."""
+        """Test creating an event with a target agent.
+
+        Verifies that events can include an optional target_id for actions
+        involving two agents like attacks.
+        """
         event = SimulationEvent(
             event_type=EventType.AGENT_ATTACK,
             tick=10,
@@ -46,7 +54,11 @@ class TestSimulationEvent:
         assert event.target_id == 2
 
     def test_event_with_data(self):
-        """Test creating an event with additional data."""
+        """Test creating an event with additional data.
+
+        Verifies that events can store arbitrary additional data in the
+        data dictionary field.
+        """
         event = SimulationEvent(
             event_type=EventType.COMBAT_RESULT,
             tick=10,
@@ -58,7 +70,11 @@ class TestSimulationEvent:
         assert event.data['outcome'] == 'hit'
 
     def test_event_timestamp(self):
-        """Test that events have timestamps."""
+        """Test that events have timestamps.
+
+        Verifies that events are automatically assigned a datetime timestamp
+        upon creation.
+        """
         event = SimulationEvent(
             event_type=EventType.TICK_START,
             tick=0
@@ -67,7 +83,11 @@ class TestSimulationEvent:
         assert isinstance(event.timestamp, datetime)
 
     def test_event_string_representation(self):
-        """Test the string representation of events."""
+        """Test the string representation of events.
+
+        Verifies that the __str__ method produces a human-readable string
+        containing the tick number and description.
+        """
         event = SimulationEvent(
             event_type=EventType.AGENT_MOVE,
             tick=5,
@@ -80,7 +100,11 @@ class TestSimulationEvent:
         assert "Agent moved" in string
 
     def test_event_to_dict(self):
-        """Test converting event to dictionary."""
+        """Test converting event to dictionary.
+
+        Verifies that the to_dict method returns a dictionary with all
+        event properties properly serialized.
+        """
         event = SimulationEvent(
             event_type=EventType.AGENT_DEATH,
             tick=20,
@@ -99,14 +123,22 @@ class TestEventLogger:
     """Tests for EventLogger functionality."""
 
     def test_logger_creation(self):
-        """Test creating an event logger."""
+        """Test creating an event logger.
+
+        Verifies that an EventLogger can be instantiated and starts with
+        an empty history.
+        """
         logger = EventLogger()
         
         assert logger is not None
         assert len(logger.get_history()) == 0
 
     def test_log_event(self):
-        """Test logging an event."""
+        """Test logging an event.
+
+        Verifies that events can be added to the logger and appear in
+        the history.
+        """
         logger = EventLogger()
         event = SimulationEvent(
             event_type=EventType.SIMULATION_START,
@@ -119,7 +151,11 @@ class TestEventLogger:
         assert len(logger.get_history()) == 1
 
     def test_get_recent_events(self):
-        """Test getting recent events."""
+        """Test getting recent events.
+
+        Verifies that get_recent_events returns only the most recent events
+        up to the configured max_recent limit.
+        """
         logger = EventLogger(max_recent=5)
         
         for i in range(10):
@@ -137,7 +173,11 @@ class TestEventLogger:
         assert recent[-1].tick == 9
 
     def test_max_history(self):
-        """Test that history respects maximum size."""
+        """Test that history respects maximum size.
+
+        Verifies that the event history is automatically pruned to stay
+        within the configured max_history limit.
+        """
         logger = EventLogger(max_history=10)
         
         for i in range(20):
@@ -157,7 +197,11 @@ class TestTickTracking:
     """Tests for tick-related logging."""
 
     def test_start_tick(self):
-        """Test marking tick start."""
+        """Test marking tick start.
+
+        Verifies that start_tick logs a TICK_START event with the
+        correct tick number.
+        """
         logger = EventLogger()
         
         logger.start_tick(1)
@@ -167,7 +211,11 @@ class TestTickTracking:
         assert history[0].event_type == EventType.TICK_START
 
     def test_end_tick(self):
-        """Test marking tick end and getting tick events."""
+        """Test marking tick end and getting tick events.
+
+        Verifies that end_tick logs a TICK_END event and returns all
+        events that occurred during that tick.
+        """
         logger = EventLogger()
         
         logger.start_tick(1)
@@ -186,11 +234,18 @@ class TestSpecificEventLogging:
     """Tests for specific event type logging methods."""
 
     def setup_method(self):
-        """Set up test fixtures."""
+        """Set up test fixtures.
+
+        Initializes a fresh EventLogger instance before each test method.
+        """
         self.logger = EventLogger()
 
     def test_log_agent_spawn(self):
-        """Test logging agent spawn."""
+        """Test logging agent spawn.
+
+        Verifies that log_agent_spawn creates an AGENT_SPAWN event with
+        the correct agent_id, role, and position data.
+        """
         self.logger.log_agent_spawn(
             tick=0,
             agent_id=1,
@@ -206,7 +261,11 @@ class TestSpecificEventLogging:
         assert event.data['position'] == (5, 5)
 
     def test_log_agent_death(self):
-        """Test logging agent death."""
+        """Test logging agent death.
+
+        Verifies that log_agent_death creates an AGENT_DEATH event with
+        the correct agent_id and cause of death.
+        """
         self.logger.log_agent_death(
             tick=10,
             agent_id=5,
@@ -220,7 +279,11 @@ class TestSpecificEventLogging:
         assert event.data['cause'] == "combat"
 
     def test_log_agent_move(self):
-        """Test logging agent movement."""
+        """Test logging agent movement.
+
+        Verifies that log_agent_move creates an AGENT_MOVE event with
+        the correct from and to positions.
+        """
         self.logger.log_agent_move(
             tick=5,
             agent_id=1,
@@ -235,7 +298,11 @@ class TestSpecificEventLogging:
         assert event.data['to'] == (1, 0)
 
     def test_log_agent_gather(self):
-        """Test logging resource gathering."""
+        """Test logging resource gathering.
+
+        Verifies that log_agent_gather creates an AGENT_GATHER event with
+        the correct amount of resources gathered.
+        """
         self.logger.log_agent_gather(
             tick=5,
             agent_id=1,
@@ -248,7 +315,11 @@ class TestSpecificEventLogging:
         assert event.data['amount'] == 15
 
     def test_log_attack(self):
-        """Test logging attack initiation."""
+        """Test logging attack initiation.
+
+        Verifies that log_attack creates an AGENT_ATTACK event with
+        the correct attacker and defender IDs.
+        """
         self.logger.log_attack(
             tick=10,
             attacker_id=1,
@@ -262,7 +333,11 @@ class TestSpecificEventLogging:
         assert event.target_id == 2
 
     def test_log_combat_result(self):
-        """Test logging combat results."""
+        """Test logging combat results.
+
+        Verifies that log_combat_result creates a COMBAT_RESULT event with
+        the correct outcome and damage information.
+        """
         self.logger.log_combat_result(
             tick=10,
             attacker_id=1,
@@ -277,7 +352,11 @@ class TestSpecificEventLogging:
         assert event.data['outcome'] == "ATTACKER_WINS"
 
     def test_log_message(self):
-        """Test logging message sent."""
+        """Test logging message sent.
+
+        Verifies that log_message creates a MESSAGE_SENT event with
+        the correct sender, receiver, and message type.
+        """
         self.logger.log_message(
             tick=5,
             sender_id=1,
@@ -291,7 +370,11 @@ class TestSpecificEventLogging:
         assert event.data['message_type'] == "TRADE_OFFER"
 
     def test_log_alliance_formed(self):
-        """Test logging alliance formation."""
+        """Test logging alliance formation.
+
+        Verifies that log_alliance_formed creates an ALLIANCE_FORMED event
+        with the correct agent IDs and alliance name.
+        """
         self.logger.log_alliance_formed(
             tick=15,
             agent1_id=1,
@@ -305,7 +388,11 @@ class TestSpecificEventLogging:
         assert event.data['alliance_name'] == "The Coalition"
 
     def test_log_alliance_dissolved(self):
-        """Test logging alliance dissolution."""
+        """Test logging alliance dissolution.
+
+        Verifies that log_alliance_dissolved creates an ALLIANCE_DISSOLVED
+        event with the correct agent IDs and dissolution reason.
+        """
         self.logger.log_alliance_dissolved(
             tick=20,
             agent1_id=1,
@@ -319,7 +406,11 @@ class TestSpecificEventLogging:
         assert event.data['reason'] == "trust_decay"
 
     def test_log_starvation(self):
-        """Test logging starvation damage."""
+        """Test logging starvation damage.
+
+        Verifies that log_starvation creates a STARVATION event with
+        the correct agent_id and damage amount.
+        """
         self.logger.log_starvation(
             tick=10,
             agent_id=5,
@@ -336,7 +427,11 @@ class TestEventQuerying:
     """Tests for querying events."""
 
     def setup_method(self):
-        """Set up test fixtures with various events."""
+        """Set up test fixtures with various events.
+
+        Initializes an EventLogger and populates it with a variety of
+        events for testing query functionality.
+        """
         self.logger = EventLogger()
         
         # Log various events
@@ -347,28 +442,44 @@ class TestEventQuerying:
         self.logger.log_agent_death(2, 2, "combat")
 
     def test_get_events_for_tick(self):
-        """Test filtering events by tick."""
+        """Test filtering events by tick.
+
+        Verifies that get_events_for_tick returns only events that
+        occurred during the specified tick number.
+        """
         tick_0_events = self.logger.get_events_for_tick(0)
         
         assert len(tick_0_events) == 2
         assert all(e.tick == 0 for e in tick_0_events)
 
     def test_get_events_by_type(self):
-        """Test filtering events by type."""
+        """Test filtering events by type.
+
+        Verifies that get_events_by_type returns only events matching
+        the specified EventType.
+        """
         spawn_events = self.logger.get_events_by_type(EventType.AGENT_SPAWN)
         
         assert len(spawn_events) == 2
         assert all(e.event_type == EventType.AGENT_SPAWN for e in spawn_events)
 
     def test_get_events_for_agent(self):
-        """Test filtering events by agent involvement."""
+        """Test filtering events by agent involvement.
+
+        Verifies that get_events_for_agent returns all events where the
+        specified agent is either the primary agent or target.
+        """
         agent_1_events = self.logger.get_events_for_agent(1)
         
         # Agent 1: spawn, move, attack
         assert len(agent_1_events) == 3
 
     def test_clear_events(self):
-        """Test clearing all logged events."""
+        """Test clearing all logged events.
+
+        Verifies that clear removes all events from both the history
+        and recent events collections.
+        """
         self.logger.clear()
         
         assert len(self.logger.get_history()) == 0

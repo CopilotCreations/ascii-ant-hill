@@ -123,7 +123,22 @@ class CombatSystem:
         defender: Agent,
         world: World
     ) -> float:
-        """Calculate the probability of attacker winning."""
+        """Calculate the probability of attacker winning.
+
+        Factors considered:
+        - Role bonuses (Warriors attack/defend better)
+        - Energy levels of both agents
+        - Nearby allied defenders
+        - Grievance level of attacker toward defender
+
+        Args:
+            attacker: The agent initiating combat.
+            defender: The agent being attacked.
+            world: The simulation world for context.
+
+        Returns:
+            A float between 0.1 and 0.9 representing attack success probability.
+        """
         chance = BASE_ATTACK_SUCCESS_RATE
         
         # Warrior bonus for attacker
@@ -153,7 +168,17 @@ class CombatSystem:
         return max(0.1, min(0.9, chance))
 
     def _count_nearby_allies(self, agent: Agent, world: World) -> int:
-        """Count allied agents adjacent to the given agent."""
+        """Count allied agents adjacent to the given agent.
+
+        Checks all 8 adjacent cells for living allied agents.
+
+        Args:
+            agent: The agent whose allies to count.
+            world: The simulation world for spatial lookups.
+
+        Returns:
+            The number of adjacent allied agents.
+        """
         count = 0
         for dx in range(-1, 2):
             for dy in range(-1, 2):
@@ -167,7 +192,14 @@ class CombatSystem:
         return count
 
     def _calculate_damage(self, base_multiplier: float = 1.0) -> int:
-        """Calculate random damage within the configured range."""
+        """Calculate random damage within the configured range.
+
+        Args:
+            base_multiplier: Multiplier to apply to base damage. Defaults to 1.0.
+
+        Returns:
+            The calculated damage as an integer.
+        """
         base_damage = self._rng.randint(DAMAGE_MIN, DAMAGE_MAX)
         return int(base_damage * base_multiplier)
 
@@ -176,7 +208,18 @@ class CombatSystem:
         attacker: Agent,
         defender: Agent
     ) -> CombatResult:
-        """Resolve combat where attacker wins decisively."""
+        """Resolve combat where attacker wins decisively.
+
+        Applies damage to defender and updates trust/grievance relationships.
+        Handles alliance betrayal if the agents were previously allied.
+
+        Args:
+            attacker: The attacking agent who won.
+            defender: The defending agent who lost.
+
+        Returns:
+            CombatResult with ATTACKER_WINS outcome.
+        """
         damage = self._calculate_damage(1.2)
         defender.take_damage(damage)
         
@@ -207,7 +250,17 @@ class CombatSystem:
         attacker: Agent,
         defender: Agent
     ) -> CombatResult:
-        """Resolve combat where defender successfully repels attack."""
+        """Resolve combat where defender successfully repels attack.
+
+        Applies damage to attacker and updates trust/grievance relationships.
+
+        Args:
+            attacker: The attacking agent who was repelled.
+            defender: The defending agent who won.
+
+        Returns:
+            CombatResult with DEFENDER_WINS outcome.
+        """
         damage = self._calculate_damage(0.8)
         attacker.take_damage(damage)
         
@@ -232,7 +285,17 @@ class CombatSystem:
         attacker: Agent,
         defender: Agent
     ) -> CombatResult:
-        """Resolve combat where both agents take damage."""
+        """Resolve combat where both agents take damage.
+
+        Both agents receive reduced damage and gain grievances toward each other.
+
+        Args:
+            attacker: The attacking agent.
+            defender: The defending agent.
+
+        Returns:
+            CombatResult with MUTUAL_DAMAGE outcome.
+        """
         attacker_damage = self._calculate_damage(0.6)
         defender_damage = self._calculate_damage(0.6)
         
@@ -260,7 +323,17 @@ class CombatSystem:
         attacker: Agent,
         defender: Agent
     ) -> CombatResult:
-        """Resolve combat through intimidation (no actual damage)."""
+        """Resolve combat through intimidation (no actual damage).
+
+        No physical damage occurs, but defender loses trust and gains grievance.
+
+        Args:
+            attacker: The intimidating agent.
+            defender: The intimidated agent.
+
+        Returns:
+            CombatResult with INTIMIDATION outcome.
+        """
         # Defender is intimidated, loses trust
         defender.modify_trust(attacker.id, TRUST_LOSS_ATTACK * 0.3)
         defender.add_grievance(attacker.id, 15.0)
@@ -279,7 +352,17 @@ class CombatSystem:
         attacker: Agent,
         defender: Agent
     ) -> CombatResult:
-        """Resolve combat where defender retreats."""
+        """Resolve combat where defender retreats.
+
+        Defender spends energy to retreat, avoiding damage but losing some trust.
+
+        Args:
+            attacker: The attacking agent.
+            defender: The retreating agent.
+
+        Returns:
+            CombatResult with RETREAT outcome.
+        """
         defender.spend_energy(RETREAT_ENERGY_COST)
         
         # Minimal trust loss for retreat

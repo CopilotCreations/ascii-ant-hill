@@ -105,7 +105,19 @@ class WarriorBehavior:
 
     @staticmethod
     def _find_attack_target(agent: Agent, world: World) -> Optional[Agent]:
-        """Find an adjacent agent to attack based on grievances."""
+        """Find an adjacent agent to attack based on grievances.
+
+        Searches all adjacent cells for potential targets and selects the one
+        with the highest grievance score. Allies are protected unless grievance
+        is extreme (>80).
+
+        Args:
+            agent: The warrior agent looking for targets.
+            world: The simulation world containing all agents.
+
+        Returns:
+            The best target agent to attack, or None if no valid target exists.
+        """
         best_target = None
         highest_grievance = 0.0
         
@@ -138,7 +150,19 @@ class WarriorBehavior:
         agent: Agent,
         world: World
     ) -> Optional[tuple[int, int]]:
-        """Find direction toward a distant enemy with high grievance."""
+        """Find direction toward a distant enemy with high grievance.
+
+        Scans a 5-cell radius for non-allied agents with grievance above
+        the threshold and returns the direction to move toward them.
+
+        Args:
+            agent: The warrior agent searching for enemies.
+            world: The simulation world containing all agents.
+
+        Returns:
+            A tuple (dx, dy) indicating the direction to move, or None if
+            no enemy is found.
+        """
         best_enemy = None
         highest_grievance = GRIEVANCE_ATTACK_THRESHOLD * 0.3
         
@@ -163,7 +187,18 @@ class WarriorBehavior:
 
     @staticmethod
     def _find_threat_target(agent: Agent, world: World) -> Optional[Agent]:
-        """Find an agent to threaten (moderate grievance, not adjacent)."""
+        """Find an agent to threaten (moderate grievance, not adjacent).
+
+        Searches for non-allied agents within a 3-cell radius that have
+        moderate grievance or appear weak (low energy, non-warrior).
+
+        Args:
+            agent: The warrior agent looking for intimidation targets.
+            world: The simulation world containing all agents.
+
+        Returns:
+            An agent suitable for threatening, or None if no target is found.
+        """
         for dx in range(-3, 4):
             for dy in range(-3, 4):
                 if abs(dx) <= 1 and abs(dy) <= 1:
@@ -184,7 +219,18 @@ class WarriorBehavior:
 
     @staticmethod
     def _find_ally_in_danger(agent: Agent, world: World) -> Optional[Agent]:
-        """Find an allied agent who is near a hostile agent."""
+        """Find an allied agent who is near a hostile agent.
+
+        Searches for allies within a 6-cell radius and checks if they have
+        hostile agents (grievance > 30) adjacent to them.
+
+        Args:
+            agent: The warrior agent looking to protect allies.
+            world: The simulation world containing all agents.
+
+        Returns:
+            An allied agent in danger, or None if no ally needs protection.
+        """
         for ally_id in agent.alliances:
             # Find ally position
             for dx in range(-6, 7):
@@ -210,7 +256,20 @@ class WarriorBehavior:
         target: Agent,
         world: World
     ) -> Optional[tuple[int, int]]:
-        """Calculate direction toward a target agent."""
+        """Calculate direction toward a target agent.
+
+        Attempts to find a valid movement direction toward the target,
+        trying the direct path first and then alternative directions.
+
+        Args:
+            agent: The agent that wants to move.
+            target: The target agent to move toward.
+            world: The simulation world for position validation.
+
+        Returns:
+            A tuple (dx, dy) representing the movement direction, or None
+            if no valid path exists.
+        """
         from ..constants import DIRECTIONS
         
         dx = target.x - agent.x
@@ -241,7 +300,19 @@ class WarriorBehavior:
         agent: Agent,
         world: World
     ) -> Optional[tuple[int, int]]:
-        """Choose a random patrol direction."""
+        """Choose a random patrol direction.
+
+        Selects a random valid direction from available movement options
+        where the destination cell is unoccupied.
+
+        Args:
+            agent: The warrior agent on patrol.
+            world: The simulation world for position validation.
+
+        Returns:
+            A tuple (dx, dy) representing the patrol direction, or None
+            if no valid direction is available.
+        """
         from ..constants import DIRECTIONS
         
         valid = []
@@ -256,16 +327,31 @@ class WarriorBehavior:
 
     @staticmethod
     def get_attack_bonus() -> float:
-        """Return the warrior's combat bonus."""
+        """Return the warrior's combat bonus.
+
+        Warriors have an innate attack bonus that increases their damage
+        output in combat situations.
+
+        Returns:
+            The warrior attack bonus multiplier from constants.
+        """
         return WARRIOR_ATTACK_BONUS
 
     @staticmethod
     def process_message(agent: Agent, message: Message, world: World) -> float:
-        """
-        Process a message with warrior-specific behavior.
-        
+        """Process a message with warrior-specific behavior.
+
         Warriors react strongly to threats and alliance invites,
-        but are less interested in trade.
+        but are less interested in trade. Threats increase grievance
+        significantly.
+
+        Args:
+            agent: The warrior agent receiving the message.
+            message: The message being processed.
+            world: The simulation world for context.
+
+        Returns:
+            The trust change value resulting from processing the message.
         """
         from ..constants import TRUST_GAIN_ALLIANCE_ACCEPT
         

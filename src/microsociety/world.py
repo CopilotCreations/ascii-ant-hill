@@ -52,22 +52,46 @@ class World:
         self._initialize_grid()
 
     def _initialize_grid(self) -> None:
-        """Create the empty grid structure."""
+        """Create the empty grid structure.
+
+        Initializes a 2D grid of None values with dimensions height x width.
+        Each cell can hold an agent ID or None if empty.
+        """
         self._grid = [
             [None for _ in range(self.width)]
             for _ in range(self.height)
         ]
 
     def set_rng(self, rng: random.Random) -> None:
-        """Set the random number generator for deterministic behavior."""
+        """Set the random number generator for deterministic behavior.
+
+        Args:
+            rng: The random number generator instance to use.
+        """
         self._rng = rng
 
     def is_valid_position(self, x: int, y: int) -> bool:
-        """Check if a position is within grid bounds."""
+        """Check if a position is within grid bounds.
+
+        Args:
+            x: Horizontal position to check.
+            y: Vertical position to check.
+
+        Returns:
+            True if the position is within the grid, False otherwise.
+        """
         return 0 <= x < self.width and 0 <= y < self.height
 
     def is_empty(self, x: int, y: int) -> bool:
-        """Check if a position is empty (no agent)."""
+        """Check if a position is empty (no agent).
+
+        Args:
+            x: Horizontal position to check.
+            y: Vertical position to check.
+
+        Returns:
+            True if the position is valid and contains no agent, False otherwise.
+        """
         if not self.is_valid_position(x, y):
             return False
         return self._grid[y][x] is None
@@ -91,7 +115,14 @@ class World:
         return None
 
     def get_agent_by_id(self, agent_id: int) -> Optional[Agent]:
-        """Get an agent by their ID."""
+        """Get an agent by their ID.
+
+        Args:
+            agent_id: The unique identifier of the agent.
+
+        Returns:
+            The Agent with the given ID, or None if not found.
+        """
         return self.agents.get(agent_id)
 
     def place_agent(self, agent: Agent, x: int, y: int) -> bool:
@@ -220,7 +251,13 @@ class World:
         return agent
 
     def _find_empty_position(self) -> Optional[tuple[int, int]]:
-        """Find a random empty position in the grid."""
+        """Find a random empty position in the grid.
+
+        Scans the entire grid for empty cells and randomly selects one.
+
+        Returns:
+            A tuple (x, y) of an empty position, or None if the grid is full.
+        """
         empty_positions = [
             (x, y)
             for y in range(self.height)
@@ -261,22 +298,44 @@ class World:
         return agents
 
     def get_living_agents(self) -> list[Agent]:
-        """Get all living agents in the world."""
+        """Get all living agents in the world.
+
+        Returns:
+            List of all agents that are currently alive.
+        """
         return [a for a in self.agents.values() if a.is_alive]
 
     def get_dead_agents(self) -> list[Agent]:
-        """Get all dead agents in the world."""
+        """Get all dead agents in the world.
+
+        Returns:
+            List of all agents that are no longer alive.
+        """
         return [a for a in self.agents.values() if not a.is_alive]
 
     def get_agents_by_role(self, role: AgentRole) -> list[Agent]:
-        """Get all living agents with a specific role."""
+        """Get all living agents with a specific role.
+
+        Args:
+            role: The AgentRole to filter by.
+
+        Returns:
+            List of living agents that have the specified role.
+        """
         return [
             a for a in self.agents.values()
             if a.is_alive and a.role == role
         ]
 
     def count_alliances(self) -> int:
-        """Count the total number of unique alliance pairs."""
+        """Count the total number of unique alliance pairs.
+
+        Iterates through all living agents and counts distinct alliance
+        relationships, avoiding double-counting bidirectional alliances.
+
+        Returns:
+            The number of unique alliance pairs in the world.
+        """
         alliance_pairs = set()
         for agent in self.get_living_agents():
             for ally_id in agent.alliances:
@@ -285,18 +344,34 @@ class World:
         return len(alliance_pairs)
 
     def get_cell_symbol(self, x: int, y: int) -> str:
-        """Get the ASCII symbol for a cell."""
+        """Get the ASCII symbol for a cell.
+
+        Args:
+            x: Horizontal position of the cell.
+            y: Vertical position of the cell.
+
+        Returns:
+            The agent's symbol if one is present, otherwise EMPTY_CELL.
+        """
         agent = self.get_agent_at(x, y)
         if agent is not None:
             return agent.get_symbol()
         return EMPTY_CELL
 
     def __iter__(self) -> Iterator[Agent]:
-        """Iterate over all agents in the world."""
+        """Iterate over all agents in the world.
+
+        Yields:
+            Each Agent in the world, in arbitrary order.
+        """
         return iter(self.agents.values())
 
     def clear(self) -> None:
-        """Remove all agents and reset the grid."""
+        """Remove all agents and reset the grid.
+
+        Clears all agents from the world, reinitializes the grid to empty,
+        and resets the agent ID counter to 1.
+        """
         self.agents.clear()
         self._initialize_grid()
         self._next_agent_id = 1

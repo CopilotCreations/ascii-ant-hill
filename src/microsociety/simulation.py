@@ -137,7 +137,11 @@ class Simulation:
         self._spawn_agents()
 
     def _spawn_agents(self) -> None:
-        """Spawn the initial population of agents."""
+        """Spawn the initial population of agents.
+
+        Creates agents with a balanced role distribution by cycling through
+        available agent roles. Each spawned agent is logged to the event system.
+        """
         roles = list(AgentRole)
         
         for i in range(self._config.num_agents):
@@ -209,7 +213,14 @@ class Simulation:
         return True
 
     def _execute_agent_turn(self, agent) -> None:
-        """Execute a single agent's turn."""
+        """Execute a single agent's turn.
+
+        Determines the agent's action via the decision engine, pays the action
+        cost, and dispatches to the appropriate execution method.
+
+        Args:
+            agent: The agent whose turn is being executed.
+        """
         action, params = self._decision_engine.get_agent_decision(agent)
         
         if not agent.pay_action_cost(action):
@@ -229,7 +240,14 @@ class Simulation:
         # DO_NOTHING requires no action
 
     def _execute_move(self, agent, params: Optional[dict]) -> None:
-        """Execute a move action."""
+        """Execute a move action.
+
+        Moves the agent in the specified direction if valid and logs the movement.
+
+        Args:
+            agent: The agent to move.
+            params: Dictionary containing 'direction' key with (dx, dy) tuple.
+        """
         if params is None or 'direction' not in params:
             return
         
@@ -245,7 +263,14 @@ class Simulation:
             )
 
     def _execute_gather(self, agent) -> None:
-        """Execute a gather action."""
+        """Execute a gather action.
+
+        Collects resources for the agent based on their gather rate and logs
+        the amount gathered.
+
+        Args:
+            agent: The agent gathering resources.
+        """
         amount = agent.get_gather_rate()
         actual = agent.gain_resources(amount)
         
@@ -257,7 +282,15 @@ class Simulation:
             )
 
     def _execute_attack(self, agent, params: Optional[dict]) -> None:
-        """Execute an attack action."""
+        """Execute an attack action.
+
+        Initiates combat between the agent and a target if the target is
+        adjacent. Resolves combat and logs results including any deaths.
+
+        Args:
+            agent: The attacking agent.
+            params: Dictionary containing 'target_id' key with the target's ID.
+        """
         if params is None or 'target_id' not in params:
             return
         
@@ -303,7 +336,15 @@ class Simulation:
             )
 
     def _execute_communicate(self, agent, params: Optional[dict]) -> None:
-        """Execute a communicate action."""
+        """Execute a communicate action.
+
+        Creates and sends a message from the agent to another agent based on
+        the provided parameters.
+
+        Args:
+            agent: The agent sending the message.
+            params: Dictionary containing message parameters for the decision engine.
+        """
         if params is None:
             return
         
@@ -328,7 +369,15 @@ class Simulation:
         )
 
     def _execute_form_alliance(self, agent, params: Optional[dict]) -> None:
-        """Execute a form alliance action."""
+        """Execute a form alliance action.
+
+        Attempts to form a mutual alliance between the agent and a target.
+        Both agents must have sufficient trust for the alliance to succeed.
+
+        Args:
+            agent: The agent initiating the alliance.
+            params: Dictionary containing 'target_id' and optional 'alliance_name'.
+        """
         if params is None or 'target_id' not in params:
             return
         
@@ -349,7 +398,14 @@ class Simulation:
             )
 
     def _apply_starvation(self, agent) -> None:
-        """Apply starvation damage to an agent with no resources."""
+        """Apply starvation damage to an agent with no resources.
+
+        Agents at or below the starvation threshold take damage. Agents with
+        resources above the threshold consume resources for survival instead.
+
+        Args:
+            agent: The agent to check and potentially apply starvation to.
+        """
         if agent.resources <= STARVATION_THRESHOLD:
             agent.take_damage(STARVATION_DAMAGE)
             
@@ -370,7 +426,11 @@ class Simulation:
             agent.spend_resources(1)
 
     def _cleanup_dead_agents(self) -> None:
-        """Remove dead agents from the grid (but keep in agents dict)."""
+        """Remove dead agents from the grid.
+
+        Clears grid positions of dead agents while keeping them in the agents
+        dictionary for historical reference.
+        """
         for agent in self._world.get_dead_agents():
             # Clear grid position
             if self._world._grid[agent.y][agent.x] == agent.id:
@@ -442,27 +502,56 @@ class Simulation:
                 break
 
     def pause(self) -> None:
-        """Pause the simulation."""
+        """Pause the simulation.
+
+        Sets the paused flag to True, halting tick execution while maintaining
+        the current simulation state.
+        """
         self._paused = True
 
     def resume(self) -> None:
-        """Resume the simulation."""
+        """Resume the simulation.
+
+        Clears the paused flag, allowing tick execution to continue from
+        the current state.
+        """
         self._paused = False
 
     def toggle_pause(self) -> None:
-        """Toggle pause state."""
+        """Toggle pause state.
+
+        Switches between paused and running states. If paused, resumes
+        execution; if running, pauses execution.
+        """
         self._paused = not self._paused
 
     def stop(self) -> None:
-        """Stop the simulation."""
+        """Stop the simulation.
+
+        Sets the running flag to False, terminating the main simulation loop
+        on the next iteration.
+        """
         self._running = False
 
     def set_speed(self, speed: float) -> None:
-        """Set the simulation speed multiplier."""
+        """Set the simulation speed multiplier.
+
+        Clamps the speed value between 0.1x and 10.0x to prevent extreme
+        values that could cause issues.
+
+        Args:
+            speed: The desired speed multiplier (clamped to 0.1-10.0 range).
+        """
         self._speed = max(0.1, min(10.0, speed))
 
     def adjust_speed(self, delta: float) -> None:
-        """Adjust the simulation speed by a delta."""
+        """Adjust the simulation speed by a delta.
+
+        Adds the delta to the current speed and applies clamping via set_speed.
+
+        Args:
+            delta: The amount to add to the current speed multiplier.
+        """
         self.set_speed(self._speed + delta)
 
     def get_summary(self) -> dict:

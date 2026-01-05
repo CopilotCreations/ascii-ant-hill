@@ -111,7 +111,18 @@ class TraderBehavior:
 
     @staticmethod
     def _find_threat(agent: Agent, world: World) -> Optional[Agent]:
-        """Find any nearby threatening agent."""
+        """Find any nearby threatening agent.
+
+        Scans adjacent cells for warriors or agents with high grievance
+        scores that may pose a threat to the trader.
+
+        Args:
+            agent: The trader agent looking for threats.
+            world: The simulation world for context.
+
+        Returns:
+            The first threatening agent found, or None if no threats nearby.
+        """
         from ..constants import AgentRole
         
         for dx in range(-1, 2):
@@ -135,7 +146,20 @@ class TraderBehavior:
         threat: Agent,
         world: World
     ) -> Optional[tuple[int, int]]:
-        """Calculate direction to flee from a threat."""
+        """Calculate direction to flee from a threat.
+
+        Attempts to move directly away from the threat. If that direction
+        is blocked, tries any valid direction.
+
+        Args:
+            agent: The trader agent fleeing.
+            threat: The threatening agent to flee from.
+            world: The simulation world for context.
+
+        Returns:
+            A tuple (dx, dy) representing the flee direction, or None if
+            no valid escape route exists.
+        """
         from ..constants import DIRECTIONS
         
         dx = agent.x - threat.x
@@ -159,7 +183,19 @@ class TraderBehavior:
 
     @staticmethod
     def _find_best_trade_target(agent: Agent, world: World) -> Optional[Agent]:
-        """Find the best trading partner based on trust and resources."""
+        """Find the best trading partner based on trust and resources.
+
+        Searches within a 4-cell radius for potential trade partners and
+        scores them based on trust level and available resources.
+
+        Args:
+            agent: The trader agent seeking a trade partner.
+            world: The simulation world for context.
+
+        Returns:
+            The best candidate agent for trading, or None if no suitable
+            partners are found.
+        """
         candidates = []
         
         for dx in range(-4, 5):
@@ -187,7 +223,19 @@ class TraderBehavior:
         agent: Agent,
         target: Agent
     ) -> tuple[int, int]:
-        """Calculate a trade offer based on trust levels."""
+        """Calculate a trade offer based on trust levels.
+
+        Determines offer and request amounts based on the agent's trust
+        in the target. Higher trust leads to more generous offers.
+
+        Args:
+            agent: The trader agent making the offer.
+            target: The agent receiving the trade offer.
+
+        Returns:
+            A tuple (offer_amount, request_amount) representing the
+            resources to offer and request in the trade.
+        """
         trust = agent.get_trust(target.id)
         
         # More generous offers to trusted partners
@@ -206,7 +254,20 @@ class TraderBehavior:
 
     @staticmethod
     def _generate_rumor(agent: Agent, world: World) -> Optional[dict]:
-        """Generate a rumor to spread about another agent."""
+        """Generate a rumor to spread about another agent.
+
+        Creates a rumor message based on the trader's trust in a subject
+        agent. Positive rumors are spread about trusted agents, negative
+        rumors about distrusted ones.
+
+        Args:
+            agent: The trader agent generating the rumor.
+            world: The simulation world for context.
+
+        Returns:
+            A dict with rumor parameters for the COMMUNICATE action, or
+            None if not enough agents are in range to gossip.
+        """
         # Find agents to gossip about and to
         agents_in_range = []
         for dx in range(-5, 6):
@@ -249,7 +310,19 @@ class TraderBehavior:
 
     @staticmethod
     def _find_alliance_candidate(agent: Agent, world: World) -> Optional[Agent]:
-        """Find an agent suitable for alliance formation."""
+        """Find an agent suitable for alliance formation.
+
+        Searches within a 3-cell radius for agents with sufficiently high
+        trust levels who are not already allied with the trader.
+
+        Args:
+            agent: The trader agent seeking alliance partners.
+            world: The simulation world for context.
+
+        Returns:
+            An agent suitable for alliance formation, or None if no
+            candidates meet the trust threshold.
+        """
         for dx in range(-3, 4):
             for dy in range(-3, 4):
                 if dx == 0 and dy == 0:
@@ -270,7 +343,19 @@ class TraderBehavior:
         agent: Agent,
         world: World
     ) -> Optional[tuple[int, int]]:
-        """Find direction toward unexplored areas or new agents."""
+        """Find direction toward unexplored areas or new agents.
+
+        Randomly selects a valid direction from available moves to
+        encourage exploration and finding new trading partners.
+
+        Args:
+            agent: The trader agent looking for a direction to move.
+            world: The simulation world for context.
+
+        Returns:
+            A tuple (dx, dy) representing a valid movement direction,
+            or None if no valid moves are available.
+        """
         from ..constants import DIRECTIONS
         
         valid_directions = []
@@ -285,10 +370,20 @@ class TraderBehavior:
 
     @staticmethod
     def process_message(agent: Agent, message: Message, world: World) -> float:
-        """
-        Process a message with trader-specific behavior.
-        
-        Traders are highly receptive to all forms of communication.
+        """Process a message with trader-specific behavior.
+
+        Traders are highly receptive to all forms of communication and
+        handle trade offers, rumors, alliance invites, and threats with
+        role-appropriate responses.
+
+        Args:
+            agent: The trader agent processing the message.
+            message: The message being processed.
+            world: The simulation world for context.
+
+        Returns:
+            The trust change applied to the sender as a result of
+            processing this message.
         """
         sender_id = message.sender_id
         trust_change = 0.0

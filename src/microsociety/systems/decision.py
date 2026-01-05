@@ -100,7 +100,18 @@ class DecisionEngine:
         agent: Agent,
         message: Message
     ) -> float:
-        """Process a message using role-specific behavior."""
+        """Process a message using role-specific behavior.
+
+        Routes message processing to the appropriate behavior module based
+        on the agent's role.
+
+        Args:
+            agent: The agent receiving the message.
+            message: The message to process.
+
+        Returns:
+            The trust change value resulting from processing the message.
+        """
         if agent.role == AgentRole.FARMER:
             return FarmerBehavior.process_message(agent, message, self._world)
         elif agent.role == AgentRole.TRADER:

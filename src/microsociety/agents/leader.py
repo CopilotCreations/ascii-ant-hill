@@ -95,7 +95,19 @@ class LeaderBehavior:
 
     @staticmethod
     def _find_alliance_candidate(agent: Agent, world: World) -> Optional[Agent]:
-        """Find an agent suitable for alliance formation."""
+        """Find an agent suitable for alliance formation.
+
+        Searches nearby agents and scores them based on trust level and role.
+        Leaders and warriors receive bonus scores for strategic value.
+
+        Args:
+            agent: The leader agent seeking alliance candidates.
+            world: The simulation world for context.
+
+        Returns:
+            The best candidate agent for alliance, or None if no suitable
+            candidate is found.
+        """
         best_candidate = None
         best_score = 0.0
         
@@ -134,7 +146,19 @@ class LeaderBehavior:
         agent: Agent,
         world: World
     ) -> Optional[dict]:
-        """Send coordination messages to allies."""
+        """Send coordination messages to allies.
+
+        Checks nearby allies for those in danger (low energy or resources)
+        and sends help requests to other allies.
+
+        Args:
+            agent: The leader agent coordinating allies.
+            world: The simulation world for context.
+
+        Returns:
+            A dictionary of communication parameters for help request,
+            or None if no coordination is needed.
+        """
         nearby_allies = []
         
         for ally_id in agent.alliances:
@@ -167,7 +191,19 @@ class LeaderBehavior:
 
     @staticmethod
     def _generate_ally_rumor(agent: Agent, world: World) -> Optional[dict]:
-        """Generate positive rumors about allies to non-allies."""
+        """Generate positive rumors about allies to non-allies.
+
+        Spreads positive information about allied agents to nearby non-allies
+        to improve their trust and potentially recruit new alliance members.
+
+        Args:
+            agent: The leader agent spreading rumors.
+            world: The simulation world for context.
+
+        Returns:
+            A dictionary of communication parameters for the rumor message,
+            or None if no suitable target exists.
+        """
         if not agent.alliances:
             return None
         
@@ -204,7 +240,19 @@ class LeaderBehavior:
         agent: Agent,
         world: World
     ) -> Optional[tuple[int, int]]:
-        """Choose a strategic movement direction."""
+        """Choose a strategic movement direction.
+
+        Evaluates possible movement directions based on proximity to potential
+        allies and existing alliance members.
+
+        Args:
+            agent: The leader agent deciding movement.
+            world: The simulation world for context.
+
+        Returns:
+            A tuple (dx, dy) representing the movement direction,
+            or None if no valid movement is available.
+        """
         from ..constants import DIRECTIONS
         
         # Calculate scores for each direction
@@ -253,10 +301,19 @@ class LeaderBehavior:
 
     @staticmethod
     def process_message(agent: Agent, message: Message, world: World) -> float:
-        """
-        Process a message with leader-specific behavior.
-        
+        """Process a message with leader-specific behavior.
+
         Leaders are highly receptive to alliances and help requests.
+        They respond diplomatically to threats and are skeptical of rumors,
+        verifying them against their own knowledge.
+
+        Args:
+            agent: The leader agent processing the message.
+            message: The message to process.
+            world: The simulation world for context.
+
+        Returns:
+            The trust change applied as a result of processing the message.
         """
         sender_id = message.sender_id
         trust_change = 0.0

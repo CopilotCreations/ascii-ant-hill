@@ -24,14 +24,22 @@ class TestCombatSystemCreation:
     """Tests for combat system initialization."""
 
     def test_combat_system_creation(self):
-        """Test creating a combat system."""
+        """Test creating a combat system.
+
+        Verifies that a CombatSystem can be instantiated with a random
+        number generator and returns a valid object.
+        """
         rng = random.Random(42)
         combat = CombatSystem(rng)
         
         assert combat is not None
 
     def test_combat_system_deterministic(self):
-        """Test that combat with same seed is deterministic."""
+        """Test that combat with same seed is deterministic.
+
+        Verifies that running combat resolution with the same random seed
+        produces identical outcomes, ensuring reproducibility.
+        """
         world = World(width=10, height=10)
         
         # First run
@@ -59,7 +67,11 @@ class TestCombatResult:
     """Tests for combat result dataclass."""
 
     def test_combat_result_creation(self):
-        """Test creating a combat result."""
+        """Test creating a combat result.
+
+        Verifies that a CombatResult dataclass can be instantiated with
+        all required fields and that field values are correctly stored.
+        """
         result = CombatResult(
             attacker_id=1,
             defender_id=2,
@@ -79,14 +91,22 @@ class TestCombatResolution:
     """Tests for combat resolution mechanics."""
 
     def setup_method(self):
-        """Set up test fixtures."""
+        """Set up test fixtures.
+
+        Initializes a random number generator, combat system, and world
+        instance for use in combat resolution tests.
+        """
         self.rng = random.Random(42)
         self.combat = CombatSystem(self.rng)
         self.world = World(width=10, height=10)
         self.world.set_rng(self.rng)
 
     def test_combat_returns_result(self):
-        """Test that combat resolution returns a result."""
+        """Test that combat resolution returns a result.
+
+        Verifies that resolve_combat returns a CombatResult instance
+        when two agents engage in combat.
+        """
         attacker = self.world.spawn_agent(AgentRole.WARRIOR, 0, 0)
         defender = self.world.spawn_agent(AgentRole.FARMER, 1, 0)
         
@@ -95,7 +115,11 @@ class TestCombatResolution:
         assert isinstance(result, CombatResult)
 
     def test_combat_outcome_types(self):
-        """Test that combat produces valid outcome types."""
+        """Test that combat produces valid outcome types.
+
+        Runs multiple combat scenarios with different seeds and verifies
+        that all outcomes are valid CombatOutcome enum values.
+        """
         valid_outcomes = set(CombatOutcome)
         
         for seed in range(20):
@@ -111,7 +135,11 @@ class TestCombatResolution:
             assert result.outcome in valid_outcomes
 
     def test_combat_damages_are_in_range(self):
-        """Test that combat damage is within expected range."""
+        """Test that combat damage is within expected range.
+
+        Runs multiple combat scenarios and verifies that damage values
+        fall within the expected bounds defined by DAMAGE_MIN and DAMAGE_MAX.
+        """
         for seed in range(20):
             rng = random.Random(seed)
             combat = CombatSystem(rng)
@@ -137,14 +165,22 @@ class TestCombatEffects:
     """Tests for combat side effects."""
 
     def setup_method(self):
-        """Set up test fixtures."""
+        """Set up test fixtures.
+
+        Initializes a random number generator, combat system, and world
+        instance for use in combat effects tests.
+        """
         self.rng = random.Random(42)
         self.combat = CombatSystem(self.rng)
         self.world = World(width=10, height=10)
         self.world.set_rng(self.rng)
 
     def test_combat_affects_trust(self):
-        """Test that combat affects trust between agents."""
+        """Test that combat affects trust between agents.
+
+        Verifies that when an agent is attacked, their trust toward
+        the attacker decreases if they survive the encounter.
+        """
         attacker = self.world.spawn_agent(AgentRole.WARRIOR, 0, 0)
         defender = self.world.spawn_agent(AgentRole.FARMER, 1, 0)
         
@@ -168,7 +204,11 @@ class TestCombatEffects:
                 break
 
     def test_combat_can_kill_agent(self):
-        """Test that combat can result in agent death."""
+        """Test that combat can result in agent death.
+
+        Verifies that combat damage can reduce an agent's energy to zero
+        or below, resulting in the agent's death.
+        """
         # Weaken the defender
         killed = False
         for seed in range(100):
@@ -189,7 +229,11 @@ class TestCombatEffects:
         assert killed, "Combat should be able to kill agents"
 
     def test_alliance_affects_combat(self):
-        """Test that allies provide defense bonus."""
+        """Test that allies provide defense bonus.
+
+        Verifies that having an allied agent nearby affects combat
+        resolution, providing a defensive advantage to the defender.
+        """
         # Create scenario with ally nearby
         world = World(width=10, height=10)
         
@@ -210,7 +254,11 @@ class TestCombatEffects:
         assert result is not None  # Combat should complete
 
     def test_betrayal_dissolves_alliance(self):
-        """Test that attacking an ally is considered betrayal."""
+        """Test that attacking an ally is considered betrayal.
+
+        Verifies that when an agent attacks their ally and wins, the
+        alliance between them is dissolved due to the betrayal.
+        """
         world = World(width=10, height=10)
         
         attacker = world.spawn_agent(AgentRole.WARRIOR, 0, 0)
@@ -246,7 +294,11 @@ class TestCombatOutcomes:
     """Tests for specific combat outcome types."""
 
     def test_intimidation_no_damage(self):
-        """Test that intimidation causes no damage."""
+        """Test that intimidation causes no damage.
+
+        Verifies that when a combat outcome is INTIMIDATION, both the
+        attacker and defender receive zero damage.
+        """
         result = CombatResult(
             attacker_id=1,
             defender_id=2,
@@ -260,11 +312,17 @@ class TestCombatOutcomes:
         assert result.defender_damage == 0
 
     def test_retreat_outcome_exists(self):
-        """Test that retreat is a valid outcome."""
+        """Test that retreat is a valid outcome.
+
+        Verifies that RETREAT is a valid member of the CombatOutcome enum.
+        """
         assert CombatOutcome.RETREAT in CombatOutcome
 
     def test_mutual_damage_outcome_exists(self):
-        """Test that mutual damage is a valid outcome."""
+        """Test that mutual damage is a valid outcome.
+
+        Verifies that MUTUAL_DAMAGE is a valid member of the CombatOutcome enum.
+        """
         assert CombatOutcome.MUTUAL_DAMAGE in CombatOutcome
 
 
@@ -272,7 +330,11 @@ class TestWarriorBonus:
     """Tests for warrior combat bonuses."""
 
     def test_warrior_has_attack_bonus(self):
-        """Test that warriors perform better in combat."""
+        """Test that warriors perform better in combat.
+
+        Runs multiple combat scenarios between warriors and farmers,
+        verifying that warriors win more often due to their combat bonus.
+        """
         warrior_wins = 0
         farmer_wins = 0
         
